@@ -1,0 +1,10 @@
+# Bí mật – không đưa lên GitHub
+.env
+
+# Dữ liệu runtime của Node-RED 
+nodered/data/*
+!nodered/data/flows.json
+
+# File tạm
+*.log
+.DS_Store
