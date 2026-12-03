@@ -1,0 +1,91 @@
+# ============================================================
+#  BÀI TẬP LỚN – LẬP TRÌNH WEB
+#  Sinh viên : Hoàng Công Vinh – K235480106100 – Lớp K59KTP.K01
+#  Hệ thống  : nginx + nodered + mariadb + phpmyadmin + cloudflared
+# ============================================================
+name: hoang_cong_vinh_btweb
+
+services:
+  # ---------- Web server / Reverse proxy (2 virtual host) ----------
+  nginx:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - "${NGINX_PORT:-80}:80"
+    volumes:
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro      
+      - ./web:/usr/share/nginx/html:ro           
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    depends_on:
+      - nodered
+    networks:
+      - btl_net
+
+  # ---------- Backend API (Node-RED) ----------
+  nodered:
+    image: nodered/node-red:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1880:1880"                    
+    volumes:
+      - ./nodered/data:/data                    
+    environment:
+      - TZ=Asia/Ho_Chi_Minh
+    networks:
+      - btl_net
+
+  # ---------- Cơ sở dữ liệu ----------
+  mariadb:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: ${DB_NAME:-btl_web}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./mariadb/init:/docker-entrypoint-initdb.d:ro   # tạo bảng + dữ liệu mẫu lần đầu
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - btl_net
+
+  # ---------- Quản trị CSDL ----------
+  phpmyadmin:
+    image: phpmyadmin:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    environment:
+      PMA_HOST: mariadb
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    networks:
+      - btl_net
+
+  # ---------- Cloudflare Tunnel: đưa nginx ra Internet ----------
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${CF_TUNNEL_TOKEN}
+    depends_on:
+      - nginx
+    networks:
+      - btl_net
+
+networks:
+  btl_net:
+    driver: bridge
+
+volumes:
+  mariadb_data:
