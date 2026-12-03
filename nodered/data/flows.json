@@ -1,0 +1,95 @@
+[
+    {
+        "id": "4ca2244c60df7711",
+        "type": "tab",
+        "label": "BTL WEB - API K235480106100",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "e0355d23c4d7bee8",
+        "type": "http in",
+        "z": "4ca2244c60df7711",
+        "name": "GET /api/chiatien",
+        "url": "/api/chiatien",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 500,
+        "y": 320,
+        "wires": [
+            [
+                "edcb7de44dd6e76a"
+            ]
+        ]
+    },
+    {
+        "id": "191833fe7b986361",
+        "type": "http in",
+        "z": "4ca2244c60df7711",
+        "name": "POST /api/chiatien",
+        "url": "/api/chiatien",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 510,
+        "y": 420,
+        "wires": [
+            [
+                "edcb7de44dd6e76a"
+            ]
+        ]
+    },
+    {
+        "id": "edcb7de44dd6e76a",
+        "type": "function",
+        "z": "4ca2244c60df7711",
+        "name": "Thuật toán chia tiền",
+        "func": "const MAU = [\n    { name: \"Cốp\", money: 123000 },\n    { name: \"David\", money: 456000 },\n    { name: \"Lan\", money: 50000 },\n    { name: \"Minh\", money: 0 },\n    { name: \"Hà\", money: 271000 },\n    { name: \"VinhIrB\", money: 271000 }\n];\n\nmsg.headers = {\n    \"Content-Type\": \"application/json; charset=utf-8\",\n    \"Cache-Control\": \"no-store\"\n};\n\nfunction loi(code, thongBao) {\n    msg.statusCode = code;\n    msg.payload = { ok: 0, msg: thongBao, dssv: [] };\n    return msg;\n}\n\n// ---- 1. Lấy & kiểm tra dữ liệu vào ----\nconst laPost = msg.req && msg.req.method === \"POST\";\nconst ds = laPost ? (msg.payload && msg.payload.dssv) : MAU;\n\nif (!Array.isArray(ds)) return loi(400, \"Thiếu mảng 'dssv' trong body JSON\");\nif (ds.length < 2) return loi(400, \"Cần ít nhất 2 người để chia tiền\");\nif (ds.length > 50) return loi(400, \"Tối đa 50 người\");\n\nconst nguoi = [];\nfor (let i = 0; i < ds.length; i++) {\n    const sv = ds[i] || {};\n    const name = String(sv.name == null ? \"\" : sv.name).trim().slice(0, 50);\n    const money = Number(sv.money);\n    if (!name) return loi(400, \"Người thứ \" + (i + 1) + \" chưa có tên\");\n    if (!Number.isFinite(money) || money < 0 || money > 1e12)\n        return loi(400, \"Số tiền của '\" + name + \"' không hợp lệ\");\n    nguoi.push({ name: name, money: Math.round(money) });\n}\n\n// ---- 2. Sắp xếp & tính phần phải chịu ----\nconst tang = laPost ? false : (msg.req.query && msg.req.query.sx === \"tang\");\nnguoi.sort((a, b) => tang ? a.money - b.money : b.money - a.money);\n\nconst n = nguoi.length;\nconst tong = nguoi.reduce((s, x) => s + x.money, 0);\nconst phan = Math.floor(tong / n);   // phần cơ bản mỗi người\nlet du = tong - phan * n;        // số đồng lẻ còn dư (0..n-1)\n\n// người chi nhiều hơn gánh thêm 1 đồng lẻ trước (chỉ là quy ước)\nconst theoTien = nguoi.slice().sort((a, b) => b.money - a.money);\nconst phaiChiu = new Map();\ntheoTien.forEach(x => { phaiChiu.set(x, phan + (du > 0 ? 1 : 0)); if (du > 0) du--; });\n\nconst dssv = nguoi.map((x, i) => {\n    const cl = x.money - phaiChiu.get(x);\n    return {\n        hang: i + 1,\n        name: x.name,\n        money: x.money,\n        phaichiu: phaiChiu.get(x),\n        chenhlech: cl,\n        trangthai: cl > 0 ? \"Được nhận lại\" : (cl < 0 ? \"Cần trả thêm\" : \"Đã cân bằng\")\n    };\n});\n\n// ---- 3. Thuật toán tham lam tạo danh sách giao dịch ----\nconst nhan = dssv.filter(x => x.chenhlech > 0).map(x => ({ name: x.name, con: x.chenhlech }));\nconst tra = dssv.filter(x => x.chenhlech < 0).map(x => ({ name: x.name, con: -x.chenhlech }));\nnhan.sort((a, b) => b.con - a.con);\ntra.sort((a, b) => b.con - a.con);\n\nconst giaodich = [];\nlet i = 0, j = 0;\nwhile (i < tra.length && j < nhan.length) {\n    const st = Math.min(tra[i].con, nhan[j].con);\n    giaodich.push({ tu: tra[i].name, den: nhan[j].name, sotien: st });\n    tra[i].con -= st;\n    nhan[j].con -= st;\n    if (tra[i].con === 0) i++;\n    if (nhan[j].con === 0) j++;\n}\n\n// ---- 4. Trả kết quả ----\nmsg.statusCode = 200;\nmsg.payload = {\n    ok: 1,\n    msg: \"thành công\",\n    dssv: dssv,\n    thongke: {\n        songuoi: n,\n        tong: tong,\n        trungbinh: Math.round(tong / n),\n        chinhieunhat: theoTien[0].name,\n        chiitnhat: theoTien[n - 1].name,\n        sogiaodich: giaodich.length\n    },\n    giaodich: giaodich,\n    nguon: laPost ? \"POST - dữ liệu người dùng\" : \"GET - dữ liệu mẫu\",\n    thuchien: \"Hoàng Công Vinh - K235480106100\",\n    thoigian: new Date().toISOString()\n};\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 810,
+        "y": 360,
+        "wires": [
+            [
+                "17c8b62a87597721",
+                "fae93bf674ac6dd0"
+            ]
+        ]
+    },
+    {
+        "id": "17c8b62a87597721",
+        "type": "http response",
+        "z": "4ca2244c60df7711",
+        "name": "Trả JSON",
+        "statusCode": "",
+        "headers": {},
+        "x": 1080,
+        "y": 320,
+        "wires": []
+    },
+    {
+        "id": "fae93bf674ac6dd0",
+        "type": "debug",
+        "z": "4ca2244c60df7711",
+        "name": "Xem kết quả",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1070,
+        "y": 400,
+        "wires": []
+    }
+]
