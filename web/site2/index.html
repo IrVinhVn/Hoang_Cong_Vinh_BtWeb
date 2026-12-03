@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website 2 – Chia tiền nhóm – K235480106100</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap">
+      <span><b>WEBSITE 2</b> · vinhweb2.vinhirb.id.vn · API Node-RED</span>
+      <span id="clock"></span>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Bài tập 2 · RESTful API + Fetch</p>
+      <h1>Chia tiền nhóm</h1>
+      <p class="lead">Nhập số tiền mỗi người đã ứng ra. Trang web gửi dữ liệu tới
+        <code>/api/chiatien</code> (Node-RED qua Nginx reverse proxy), nhận JSON và hiển thị ai cần trả ai bao nhiêu.</p>
+
+      <div class="idcard">
+        <div><small>Họ và tên</small><strong>Hoàng Công Vinh</strong></div>
+        <div><small>Mã sinh viên</small><strong>K235480106100</strong></div>
+        <div><small>Lớp</small><strong>K59KTP.K01</strong></div>
+        <div><small>Học phần</small><strong>Phát triển ứng dụng trên nền web</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>1. Dữ liệu đầu vào</h2>
+      <div class="panel">
+        <table>
+          <thead><tr><th>#</th><th>Tên</th><th class="num">Đã chi (đ)</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="actions">
+          <button class="btn ghost" id="btnAdd">+ Thêm người</button>
+          <button class="btn ghost" id="btnGet">Tải dữ liệu mẫu (GET)</button>
+          <button class="btn" id="btnPost">Tính chia tiền (POST)</button>
+        </div>
+        <div class="status" id="status"></div>
+      </div>
+    </section>
+
+    <section id="result" class="hidden">
+      <h2>2. Kết quả từ API</h2>
+      <div class="stats" id="stats"></div>
+
+      <div class="grid" style="grid-template-columns: 3fr 2fr; align-items:start">
+        <div class="panel">
+          <table>
+            <thead><tr><th>Hạng</th><th>Tên</th><th class="num">Đã chi</th><th class="num">Chênh lệch</th><th>Trạng thái</th></tr></thead>
+            <tbody id="dssv"></tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <h3 style="margin-top:0">Cần chuyển khoản</h3>
+          <ul class="tx" id="giaodich"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="rawBox" class="hidden">
+      <h2>3. JSON gốc trả về</h2>
+      <pre class="json" id="raw"></pre>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">© 2026 Hoàng Công Vinh · K235480106100 · Lớp K59KTP.K01 · Học phần Phát triển ứng dụng trên nền web ·
+      <a href="https://vinhweb1.vinhirb.id.vn">Website 1</a></div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

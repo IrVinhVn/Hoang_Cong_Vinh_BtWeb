@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Website 1 – Hoàng Công Vinh – K235480106100</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="topbar">
+    <div class="wrap">
+      <span><b>WEBSITE 1</b> · vinhweb1.vinhirb.id.vn · Bài tập lớn Phát triển ứng dụng trên nền web</span>
+      <span id="clock"></span>
+    </div>
+  </div>
+
+  <header class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Bài tập 1 · Multi-domain Hosting</p>
+      <h1>Xin chào, mình là Hoàng Công Vinh</h1>
+      <p class="lead">Trang giới thiệu cá nhân chạy trên Nginx trong Docker, được đưa ra Internet
+        qua Cloudflare Tunnel. Website này là một trong hai virtual host độc lập của hệ thống.</p>
+
+      <div class="idcard">
+        <div><small>Họ và tên</small><strong>Hoàng Công Vinh</strong></div>
+        <div><small>Mã sinh viên</small><strong>K235480106100</strong></div>
+        <div><small>Lớp</small><strong>K59KTP.K01</strong></div>
+        <div><small>Học phần</small><strong>Phát triển ứng dụng trên nền web</strong></div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section>
+      <h2>Kiến trúc hệ thống</h2>
+      <div class="panel">
+        <div class="flow">
+          <span>Trình duyệt</span><i>→ HTTPS →</i>
+          <span>Cloudflare</span><i>→ Tunnel →</i>
+          <span>cloudflared</span><i>→</i>
+          <span>nginx :80</span><i>→ server_name →</i>
+          <span>site1 / site2</span><i>→ /api/ →</i>
+          <span>nodered :1880</span>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Các dịch vụ trong docker-compose</h2>
+      <div class="grid">
+        <div class="svc"><h3>nginx</h3><p>Web server + reverse proxy, phục vụ 2 tên miền phụ bằng 2 khối <code>server</code>.</p></div>
+        <div class="svc"><h3>nodered</h3><p>Backend API viết bằng flow: http in → function → http response.</p></div>
+        <div class="svc"><h3>mariadb</h3><p>Cơ sở dữ liệu, khởi tạo bảng thông tin sinh viên khi chạy lần đầu.</p></div>
+        <div class="svc"><h3>phpmyadmin</h3><p>Giao diện quản trị MariaDB trên trình duyệt.</p></div>
+        <div class="svc"><h3>cloudflared</h3><p>Tạo đường hầm từ máy Ubuntu ra Cloudflare, không cần mở cổng router.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Website còn lại</h2>
+      <div class="panel">
+        <p style="margin-top:0">Website 2 là ứng dụng <b>Chia tiền nhóm</b>, gọi API Node-RED bằng JavaScript (fetch).</p>
+        <div class="actions">
+          <a class="btn" href="https://vinhweb2.vinhirb.id.vn">Mở Website 2 →</a>
+          <button class="btn ghost" id="btnPing">Kiểm tra API từ trang này</button>
+        </div>
+        <div class="status" id="ping"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">© 2026 Hoàng Công Vinh · K235480106100 · Lớp K59KTP.K01 · Học phần Phát triển ứng dụng trên nền web</div>
+  </footer>
+
+  <script>
+    // Đồng hồ trên thanh trên cùng
+    function tick() {
+      document.getElementById('clock').textContent =
+        new Date().toLocaleString('vi-VN', { hour12: false });
+    }
+    tick(); setInterval(tick, 1000);
+
+    // Gọi thử API qua đường dẫn tương đối (cùng origin)
+    document.getElementById('btnPing').addEventListener('click', async () => {
+      const out = document.getElementById('ping');
+      out.className = 'status'; out.textContent = 'Đang gọi /api/chiatien ...';
+      const t0 = performance.now();
+      try {
+        const res = await fetch('/api/chiatien');
+        const data = await res.json();
+        const ms = Math.round(performance.now() - t0);
+        out.textContent = `HTTP ${res.status} · ok=${data.ok} · msg="${data.msg}" · ${data.dssv.length} người · ${ms} ms`;
+      } catch (e) {
+        out.className = 'status err'; out.textContent = 'Lỗi: ' + e.message;
+      }
+    });
+  </script>
+</body>
+</html>
